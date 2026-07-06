@@ -1,6 +1,6 @@
 {
   "name": "gtfs-departures",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Turn a transit agency's GTFS feed into lazy-loadable departures-per-stop, schedules-per-pattern, and line geometries that a browser frontend consumes directly.",
   "type": "module",
   "bin": {
@@ -15,6 +15,14 @@
     "README.md",
     "LICENSE"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/simonsays16/gtfs-departures.git"
+  },
+  "bugs": {
+    "url": "https://github.com/simonsays16/gtfs-departures/issues"
+  },
+  "homepage": "https://github.com/simonsays16/gtfs-departures#readme",
   "scripts": {
     "start": "node bin/cli.js"
   },
