@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 340" font-family="Inter, system-ui, sans-serif">
+  <style>
+    .box { fill: none; stroke: currentColor; stroke-width: 1.25; }
+    .lbl { fill: currentColor; font-size: 13px; }
+    .sub { fill: currentColor; opacity: 0.55; font-size: 11px; }
+    .code { fill: currentColor; opacity: 0.7; font-size: 11px; font-family: 'JetBrains Mono', monospace; }
+    .arrow { stroke: currentColor; stroke-width: 1.25; fill: none; }
+    .arrowhead { fill: currentColor; }
+    .step { fill: currentColor; opacity: 0.4; font-size: 10px; letter-spacing: 0.14em; }
+  </style>
+  <defs>
+    <marker id="ah2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path class="arrowhead" d="M0,0 L6,3 L0,6 Z" />
+    </marker>
+  </defs>
+
+  <text class="step" x="20" y="28">1 · LOAD ONCE</text>
+  <rect class="box" x="20" y="40" width="200" height="60" rx="3" />
+  <text class="lbl" x="34" y="66">manifest.json</text>
+  <text class="code" x="34" y="86">→ resources.stops_index</text>
+
+  <text class="step" x="20" y="140">2 · LIST</text>
+  <rect class="box" x="20" y="152" width="200" height="60" rx="3" />
+  <text class="lbl" x="34" y="178">stops/index.json</text>
+  <text class="code" x="34" y="198">name · coords · file</text>
+
+  <text class="step" x="400" y="140">3 · USER PICKS A STOP</text>
+  <rect class="box" x="400" y="152" width="200" height="60" rx="3" />
+  <text class="lbl" x="414" y="178">read entry.file</text>
+  <text class="code" x="414" y="198">"stops/RA.json"</text>
+
+  <text class="step" x="400" y="252">4 · FETCH THAT ONE FILE</text>
+  <rect class="box" x="400" y="264" width="200" height="60" rx="3" />
+  <text class="lbl" x="414" y="290">stops/RA.json</text>
+  <text class="code" x="414" y="310">[ departures … ]</text>
+
+  <path class="arrow" d="M120,100 L120,148" marker-end="url(#ah2)" />
+  <path class="arrow" d="M220,182 L396,182" marker-end="url(#ah2)" />
+  <path class="arrow" d="M500,212 L500,260" marker-end="url(#ah2)" />
+</svg>

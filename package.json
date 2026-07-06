@@ -1,0 +1,32 @@
+{
+  "name": "gtfs-departures",
+  "version": "1.0.0",
+  "description": "Turn a transit agency's GTFS feed into lazy-loadable departures-per-stop, schedules-per-pattern, and line geometries that a browser frontend consumes directly.",
+  "type": "module",
+  "bin": {
+    "gtfs-departures": "bin/cli.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node bin/cli.js"
+  },
+  "keywords": [
+    "gtfs",
+    "transit",
+    "geojson",
+    "offline",
+    "pwa",
+    "timetable",
+    "departures"
+  ],
+  "license": "MIT",
+  "dependencies": {}
+}

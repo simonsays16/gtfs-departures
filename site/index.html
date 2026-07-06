@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>gtfs-departures</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="shortcut icon" href="./assets/img/favicon.svg" type="image/x-icon">
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              paper: "rgb(var(--paper) / <alpha-value>)",
+              ink: "rgb(var(--ink) / <alpha-value>)",
+              muted: "rgb(var(--muted) / <alpha-value>)",
+            },
+            fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+          },
+        },
+      };
+    </script>
+    <style>
+      :root {
+        --paper: 255 255 255;
+        --ink: 0 0 0;
+        --muted: 115 115 115;
+      }
+      .dark {
+        --paper: 10 10 10;
+        --ink: 255 255 255;
+        --muted: 163 163 163;
+      }
+      body {
+        transition:
+          background-color 0.15s ease,
+          color 0.15s ease;
+      }
+    </style>
+  </head>
+  <body class="bg-paper text-ink font-light tracking-[0.01em] font-sans">
+    <main class="max-w-3xl mx-auto px-6 py-24">
+      <!-- Masthead -->
+      <header class="pb-10 mb-16 border-b border-ink/15">
+        <div class="flex items-center justify-between gap-4 mb-6">
+          <p class="text-[11px] tracking-[0.32em] uppercase text-muted">
+            Command-line&nbsp;&nbsp;/&nbsp;&nbsp;npx
+          </p>
+          <button
+            id="themeToggle"
+            type="button"
+            class="text-[11px] tracking-[0.2em] uppercase border border-ink/30 px-3 py-1.5 hover:border-ink transition-colors"
+          >
+            <span id="themeIcon">Dark</span>
+          </button>
+        </div>
+        <h1
+          class="font-light text-6xl md:text-7xl leading-none tracking-tight mb-6"
+        >
+          gtfs&#8202;-&#8202;departures
+        </h1>
+        <p class="text-2xl md:text-3xl leading-snug max-w-[22ch] font-light mb-4">
+          A GTFS parser optimized for the web. Sharded into static files, loaded
+          lazily.
+        </p>
+        <a
+            class="underline underline-offset-8 hover:text-ink text-[11px] tracking-[0.2em] uppercase text-muted"
+            href="https://gtfs-departures.livetagus.pt/docs/"
+            target="_blank"
+            rel="noopener"
+          >
+            Documentation
+          </a>
+      </header>
+
+      <!-- About -->
+      <section
+        class="grid grid-cols-1 md:grid-cols-[168px_1fr] gap-6 md:gap-8 py-10 border-t border-ink/15"
+      >
+        <p class="text-[11px] tracking-[0.24em] uppercase text-muted">About</p>
+        <div class="max-w-[60ch] space-y-4">
+          <p>
+            Most GTFS tools dump the entire feed as JSON. gtfs-departures does
+            the opposite: it keeps only what a departures board and a route map
+            actually need: a stop's next departures, a line variant's schedule,
+            and its geometry. Each sharded into its own small file, fetched
+            only when needed.
+          </p>
+          <p>
+            It grew out of
+            <a
+              href="https://livetagus.pt"
+              target="_blank"
+              rel="noopener"
+              class="underline underline-offset-2 hover:opacity-60 transition-opacity"
+            >
+              LiveTagus
+            </a>
+            , a real-time Fertagus train tracker built independently.
+            Building the map and station pages meant repeatedly
+            turning raw GTFS into exactly this shape by hand, so the pipeline
+            became its own tool.
+          </p>
+        </div>
+      </section>
+
+      <!-- Builder -->
+      <section
+        class="grid grid-cols-1 md:grid-cols-[168px_1fr] gap-6 md:gap-8 py-10 border-t border-ink/15"
+      >
+        <p class="text-[11px] tracking-[0.24em] uppercase text-muted pt-1">
+          Build a command
+        </p>
+        <div class="space-y-5 max-w-xl">
+          <div class="relative">
+            <label
+              class="block text-[11px] tracking-[0.2em] uppercase text-muted mb-2"
+            >
+              Search agency
+              <span class="italic normal-case text-ink/50">
+                (optional, fills the URL below)
+              </span>
+            </label>
+            <input
+              id="agencySearch"
+              type="text"
+              placeholder="Loading feeds…"
+              autocomplete="off"
+              class="w-full bg-transparent border border-ink/30 px-4 py-2.5 text-sm focus:outline-none focus:border-ink placeholder:text-muted"
+            />
+            <div
+              id="agencyResults"
+              class="hidden absolute z-10 mt-1 w-full max-h-72 overflow-y-auto bg-paper border border-ink/30"
+            ></div>
+          </div>
+
+          <div>
+            <label
+              class="block text-[11px] tracking-[0.2em] uppercase text-muted mb-2"
+            >
+              GTFS feed URL
+            </label>
+            <input
+              id="url"
+              type="text"
+              placeholder="https://example.com/gtfs.zip"
+              class="w-full bg-transparent border border-ink/30 px-4 py-2.5 text-sm font-mono focus:outline-none focus:border-ink placeholder:text-muted"
+            />
+          </div>
+
+          <div>
+            <label
+              class="block text-[11px] tracking-[0.2em] uppercase text-muted mb-2"
+            >
+              Output directory
+              <span class="italic normal-case text-ink/50">(optional)</span>
+            </label>
+            <input
+              id="out"
+              type="text"
+              placeholder="./bundles"
+              class="w-full bg-transparent border border-ink/30 px-4 py-2.5 text-sm font-mono focus:outline-none focus:border-ink placeholder:text-muted"
+            />
+          </div>
+
+          <div>
+            <label
+              class="block text-[11px] tracking-[0.2em] uppercase text-muted mb-2"
+            >
+              Also include raw tables
+              <span class="italic normal-case text-ink/50">(optional)</span>
+            </label>
+            <div id="tables" class="flex flex-wrap gap-2"></div>
+            <input
+              id="custom"
+              type="text"
+              placeholder="other table name…"
+              class="mt-2 bg-transparent border border-ink/30 px-3 py-1.5 text-sm font-mono w-56 focus:outline-none focus:border-ink placeholder:text-muted"
+            />
+          </div>
+      </section>
+
+      <!-- Command output -->
+      <section class="py-10 border-t border-ink/15">
+        <div class="flex items-center gap-5 border border-ink px-6 py-5">
+          <code
+            id="cmd"
+            class="text-[15px] font-mono flex-1 overflow-x-auto whitespace-nowrap"
+          >
+            npx gtfs-departures --url &lt;FEED_URL&gt;
+          </code>
+          <button
+            id="copy"
+            class="shrink-0 text-[11px] tracking-[0.22em] uppercase border-b border-ink pb-0.5 hover:opacity-50 transition-opacity"
+          >
+            Copy
+          </button>
+        </div>
+      </section>
+
+      <footer
+        class="flex flex-wrap items-center justify-between gap-4 mt-8 pt-6 border-t border-ink text-[11px] tracking-[0.2em] uppercase text-muted"
+      >
+        <div class="flex items-center gap-4">
+          <a
+            class="underline underline-offset-8 hover:text-ink"
+            href="https://github.com/simonsays16/gtfs-departures/blob/main/LICENSE"
+            target="_blank"
+            rel="noopener"
+          >
+            License MIT
+          </a>
+          <a
+            class="underline underline-offset-8 hover:text-ink"
+            href="https://github.com/simonsays16/gtfs-departures/blob/main/CODE_OF_CONDUCT.md"
+            target="_blank"
+            rel="noopener"
+          >
+            Code of Conduct
+          </a>
+        </div>
+        <div class="flex items-center gap-3">
+          <a
+            href="https://github.com/simonsays16/gtfs-departures"
+            target="_blank"
+            rel="noopener"
+            class="h-9 flex items-center gap-1.5 border border-ink rounded-[3px] px-3 hover:border-ink transition-colors normal-case tracking-normal"
+          >
+            <svg
+              viewBox="0 0 16 16"
+              class="w-4 h-4 fill-ink"
+              aria-hidden="true"
+            >
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38
+              0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13
+              -.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07
+              -1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82
+              .64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12
+              .51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2
+              0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+              />
+            </svg>
+            <span class="text-xs">GitHub</span>
+          </a>
+          <a href="https://netlify.com/">
+            <img
+              id="netlifyBadge"
+              src="/assets/img/netlify-light.svg"
+              alt="Deployed by Netlify"
+              class="h-9 w-auto"
+            />
+          </a>
+        </div>
+      </footer>
+    </main>
+
+    <script>
+      const TABLES = [
+        "agency",
+        "fares",
+        "feed_info",
+        "transfers",
+        "stop_times",
+      ];
+      const tablesEl = document.getElementById("tables");
+      TABLES.forEach((t) => {
+        const label = document.createElement("label");
+        label.className =
+          "flex items-center gap-1.5 border border-ink/30 px-3 py-1.5 text-sm font-mono cursor-pointer hover:border-ink transition-colors";
+        label.innerHTML = `<input type="checkbox" value="${t}" class="accent-ink" /> ${t}`;
+        tablesEl.appendChild(label);
+      });
+
+      const urlEl = document.getElementById("url");
+      const outEl = document.getElementById("out");
+      const customEl = document.getElementById("custom");
+      const cmdEl = document.getElementById("cmd");
+
+      function buildCommand() {
+        const url = urlEl.value.trim() || "<FEED_URL>";
+        const out = outEl.value.trim();
+        const checked = [...tablesEl.querySelectorAll("input:checked")].map(
+          (i) => i.value,
+        );
+        const custom = customEl.value.trim();
+        if (custom) checked.push(custom);
+
+        let cmd = `npx gtfs-departures --url ${url}`;
+        if (checked.length) cmd += ` --include ${checked.join(",")}`;
+        if (out) cmd += ` --out ${out}`;
+        cmdEl.textContent = cmd;
+      }
+
+      [urlEl, outEl, customEl].forEach((el) =>
+        el.addEventListener("input", buildCommand),
+      );
+      tablesEl.addEventListener("change", buildCommand);
+
+      [urlEl, outEl, customEl].forEach((el) =>
+        el.addEventListener("input", buildCommand),
+      );
+
+      document.getElementById("copy").addEventListener("click", async () => {
+        await navigator.clipboard.writeText(cmdEl.textContent);
+        const btn = document.getElementById("copy");
+        const original = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => (btn.textContent = original), 1200);
+      });
+
+      // Manual light/dark toggle. Reads/writes localStorage so the choice sticks.
+      const root = document.documentElement;
+      const stored = localStorage.getItem("gtfs-theme");
+      if (stored === "dark") root.classList.add("dark");
+      function syncThemeLabel() {
+        document.getElementById("themeIcon").textContent =
+          root.classList.contains("dark") ? "Light" : "Dark";
+      }
+      // netlify-dark.svg has a dark background (reads on a light page);
+      // netlify-light.svg has a light background (reads on a dark page).
+      function syncNetlifyBadge() {
+        const badge = document.getElementById("netlifyBadge");
+        badge.src = "/assets/img/";
+        if (badge)
+          badge.src += root.classList.contains("dark")
+            ? "netlify-dark.svg"
+            : "netlify-light.svg";
+      }
+      syncThemeLabel();
+      syncNetlifyBadge();
+      document.getElementById("themeToggle").addEventListener("click", () => {
+        root.classList.toggle("dark");
+        localStorage.setItem(
+          "gtfs-theme",
+          root.classList.contains("dark") ? "dark" : "light",
+        );
+        syncThemeLabel();
+        syncNetlifyBadge();
+      });
+    </script>
+    <script src="/assets/js/index-agency-search.js" defer></script>
+  </body>
+</html>

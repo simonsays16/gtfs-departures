@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>gtfs-departures — viewer (test)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              paper: "rgb(var(--paper) / <alpha-value>)",
+              ink: "rgb(var(--ink) / <alpha-value>)",
+              muted: "rgb(var(--muted) / <alpha-value>)",
+            },
+            fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+          },
+        },
+      };
+    </script>
+    <style>
+      :root {
+        --paper: 255 255 255;
+        --ink: 0 0 0;
+        --muted: 115 115 115;
+      }
+      .dark {
+        --paper: 10 10 10;
+        --ink: 255 255 255;
+        --muted: 163 163 163;
+      }
+      body {
+        transition:
+          background-color 0.15s ease,
+          color 0.15s ease;
+      }
+    </style>
+  </head>
+  <body class="bg-paper text-ink font-light tracking-[0.01em] font-sans">
+    <main class="max-w-3xl mx-auto px-6 py-16">
+      <header class="pb-8 mb-10 border-b border-ink/15">
+        <div class="flex items-center justify-between gap-4 mb-4">
+          <p class="text-[11px] tracking-[0.32em] uppercase text-muted">
+            Test viewer &nbsp;/&nbsp; reads this bundle
+          </p>
+          <button
+            id="themeToggle"
+            type="button"
+            class="text-[11px] tracking-[0.2em] uppercase border border-ink/30 px-3 py-1.5 hover:border-ink transition-colors"
+          >
+            <span id="themeIcon">Dark</span>
+          </button>
+        </div>
+        <div class="flex items-center justify-between gap-4 flex-wrap">
+          <h1 class="font-light text-4xl tracking-tight">gtfs-departures</h1>
+          <select
+            id="dayFilter"
+            class="border border-ink/30 px-3 py-2 text-sm bg-paper text-ink"
+          >
+            <option value="all">All departures</option>
+            <option value="today" selected>Today</option>
+            <option value="weekday">Weekdays</option>
+            <option value="saturday">Saturday</option>
+            <option value="sunday">Sunday</option>
+          </select>
+        </div>
+        <p id="agency" class="text-sm text-muted mt-2">Loading manifest…</p>
+      </header>
+
+      <!-- Stop picker -->
+      <section id="stopsView">
+        <p class="text-[11px] tracking-[0.24em] uppercase text-muted mb-3">
+          Stops
+        </p>
+        <input
+          id="stopFilter"
+          type="text"
+          placeholder="Filter stops…"
+          class="w-full bg-transparent border border-ink/30 px-4 py-2.5 text-sm mb-4 focus:outline-none focus:border-ink placeholder:text-muted"
+        />
+        <div
+          id="stopList"
+          class="divide-y divide-ink/10 border-t border-b border-ink/10"
+        ></div>
+      </section>
+
+      <!-- Departures for a selected stop -->
+      <section id="departuresView" class="hidden">
+        <button
+          id="backToStops"
+          class="text-[11px] tracking-[0.22em] uppercase text-muted hover:text-ink mb-4"
+        >
+          &larr; All stops
+        </button>
+        <p class="text-[11px] tracking-[0.24em] uppercase text-muted mb-1">
+          Departures
+        </p>
+        <h2 id="stopName" class="text-2xl font-light mb-4"></h2>
+        <div
+          id="departureList"
+          class="divide-y divide-ink/10 border-t border-b border-ink/10"
+        ></div>
+      </section>
+
+      <!-- Full pattern schedule -->
+      <section id="patternView" class="hidden">
+        <button
+          id="backToDepartures"
+          class="text-[11px] tracking-[0.22em] uppercase text-muted hover:text-ink mb-4"
+        >
+          &larr; Back
+        </button>
+        <p class="text-[11px] tracking-[0.24em] uppercase text-muted mb-1">
+          Pattern schedule
+        </p>
+        <h2 id="patternTitle" class="text-2xl font-light mb-1"></h2>
+        <p id="patternSub" class="text-sm text-muted mb-4"></p>
+        <div
+          id="patternStops"
+          class="divide-y divide-ink/10 border-t border-b border-ink/10"
+        ></div>
+      </section>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+
+      // Manual light/dark toggle. Reads/writes localStorage so the choice sticks.
+      const root = document.documentElement;
+      const stored = localStorage.getItem("gtfs-theme");
+      if (stored === "dark") root.classList.add("dark");
+      function syncThemeLabel() {
+        document.getElementById("themeIcon").textContent =
+          root.classList.contains("dark") ? "Light" : "Dark";
+      }
+      syncThemeLabel();
+      document.getElementById("themeToggle").addEventListener("click", () => {
+        root.classList.toggle("dark");
+        localStorage.setItem(
+          "gtfs-theme",
+          root.classList.contains("dark") ? "dark" : "light",
+        );
+        syncThemeLabel();
+      });
+
+      let stopsIndex = {};
+      let calendar = {};
+      const routeColors = new Map();
+
+      // Plain fetch() is blocked by CORS on file:// in Chrome/Edge. XMLHttpRequest
+      // to a local file is allowed there, so we use it instead to make this work
+      // by just double-clicking view.html — no local server needed.
+      function getJSON(path) {
+        return new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open("GET", path, true);
+          xhr.onload = () => {
+            if (xhr.status === 0 || xhr.status === 200) {
+              try {
+                resolve(JSON.parse(xhr.responseText));
+              } catch (e) {
+                reject(new Error(`Bad JSON in ${path}`));
+              }
+            } else {
+              reject(new Error(`Failed to fetch ${path}: ${xhr.status}`));
+            }
+          };
+          xhr.onerror = () =>
+            reject(
+              new Error(
+                `Could not read ${path}. On Firefox this works out of the box; on Chrome/Safari try opening view.html with a simple local server instead.`,
+              ),
+            );
+          xhr.send();
+        });
+      }
+
+      function show(view) {
+        ["stopsView", "departuresView", "patternView"].forEach((id) =>
+          $(id).classList.toggle("hidden", id !== view),
+        );
+      }
+
+      async function init() {
+        const manifest = await getJSON("manifest.json");
+        $("agency").textContent =
+          manifest.agencies.map((a) => a.agency_name).join(", ") +
+          ` — ${manifest.counts.stops} stops, ${manifest.counts.routes} routes, ${manifest.counts.patterns} patterns`;
+
+        stopsIndex = await getJSON(manifest.resources.stops_index);
+        calendar = await getJSON(manifest.resources.calendar);
+        try {
+          const routes = await getJSON("routes.json");
+          routes.forEach((r) => routeColors.set(r.route_id, r));
+        } catch (e) {
+          /* colors are optional — the viewer still works without routes.json */
+        }
+        renderStopList(Object.values(stopsIndex));
+      }
+
+      // Does a service_id run on the day the current filter refers to?
+      // "today" checks the actual weekday + calendar_dates exceptions; the others
+      // just check the weekly flag, ignoring exceptions (kept simple on purpose).
+      function serviceMatchesFilter(serviceId) {
+        const filter = $("dayFilter").value;
+        if (filter === "all") return true;
+        const svc = calendar[serviceId];
+        if (!svc) return true; // unknown service_id: don't hide it, just show it
+
+        const todayStr = new Date()
+          .toISOString()
+          .slice(0, 10)
+          .replace(/-/g, "");
+        if (svc.added_dates?.includes(todayStr)) return filter === "today";
+        if (svc.removed_dates?.includes(todayStr)) return false;
+
+        // A weekday flag only means anything inside [start_date, end_date]. Two
+        // services can both have monday..friday = 1 but cover different seasons
+        // (e.g. "winter" vs "summer" schedules) — without this check both would
+        // match on the same weekday, doubling up departures that don't actually
+        // run today. String compare works because GTFS dates are YYYYMMDD.
+        if (
+          svc.start_date &&
+          svc.end_date &&
+          (todayStr < svc.start_date || todayStr > svc.end_date)
+        ) {
+          return false;
+        }
+
+        const weekdayNames = [
+          "sunday",
+          "monday",
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday",
+        ];
+        if (filter === "today") {
+          const dayName = weekdayNames[new Date().getDay()];
+          return svc[dayName] === 1;
+        }
+        if (filter === "weekday") {
+          return ["monday", "tuesday", "wednesday", "thursday", "friday"].some(
+            (d) => svc[d] === 1,
+          );
+        }
+        return svc[filter] === 1; // 'saturday' | 'sunday'
+      }
+
+      function renderStopList(stops) {
+        const list = $("stopList");
+        list.innerHTML = "";
+        stops
+          .sort((a, b) => (a.stop_name || "").localeCompare(b.stop_name || ""))
+          .forEach((stop) => {
+            const row = document.createElement("button");
+            row.className =
+              "w-full text-left px-2 py-3 flex items-center justify-between hover:bg-ink/5 transition-colors";
+            row.innerHTML = `
+            <span>
+              <span class="block text-sm">${stop.stop_name ?? stop.stop_id}</span>
+              <span class="block text-xs text-muted">${stop.stop_id}${stop.route_short_names?.length ? " · " + stop.route_short_names.join(", ") : ""}</span>
+            </span>
+            <span class="text-muted text-sm">&rarr;</span>`;
+            row.addEventListener("click", () => openStop(stop));
+            list.appendChild(row);
+          });
+      }
+
+      $("stopFilter").addEventListener("input", (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        const filtered = Object.values(stopsIndex).filter(
+          (s) =>
+            (s.stop_name || "").toLowerCase().includes(q) ||
+            s.stop_id.toLowerCase().includes(q),
+        );
+        renderStopList(filtered);
+      });
+
+
+      // Line pill with the route's official colors (falls back to plain text
+      // when routes.json is missing or the route is unknown).
+      function routePill(routeId, label) {
+        const r = routeColors.get(routeId);
+        const text = label ?? routeId;
+        if (!r || !r.route_color) {
+          return `<span class="inline-block text-sm font-medium">${text}</span>`;
+        }
+        return (
+          `<span class="inline-block text-sm font-medium px-2 py-0.5 rounded-sm" ` +
+          `style="background:#${r.route_color};color:#${r.route_text_color || "FFFFFF"}">` +
+          `${text}</span>`
+        );
+      }
+
+      let currentStop = null;
+
+      async function openStop(stop) {
+        currentStop = stop;
+        $("stopName").textContent = stop.stop_name ?? stop.stop_id;
+        const all = await getJSON(stop.file);
+        const departures = all.filter((dep) =>
+          serviceMatchesFilter(dep.service_id),
+        );
+        const list = $("departureList");
+        list.innerHTML = "";
+        if (departures.length === 0) {
+          list.innerHTML =
+            '<p class="py-4 text-sm text-muted">No departures.</p>';
+        }
+        departures.forEach((dep) => {
+          const row = document.createElement("button");
+          row.className =
+            "w-full text-left px-2 py-3 flex items-center justify-between hover:bg-ink/5 transition-colors";
+          row.innerHTML = `
+          <span>
+            ${routePill(dep.route_id, dep.route_short_name ?? dep.route_id)}
+            <span class="text-sm">${dep.trip_headsign ?? ""}</span>
+          </span>
+          <span class="text-sm font-mono">${dep.departure_time}</span>`;
+          row.addEventListener("click", () => openPattern(dep));
+          list.appendChild(row);
+        });
+        show("departuresView");
+      }
+
+      async function openPattern(dep) {
+        const patternsIndex = await getJSON("patterns/index.json");
+        const meta = patternsIndex[dep.pattern_id];
+        const pattern = await getJSON(meta.file);
+
+        $("patternTitle").innerHTML =
+          `${routePill(pattern.route_id, pattern.route_short_name ?? pattern.route_id)} <span>${pattern.headsigns.filter(Boolean).join(", ")}</span>`;
+        $("patternSub").textContent =
+          `${pattern.stop_sequence.length} stops · ${pattern.trips.length} trips · pattern ${pattern.pattern_id}`;
+
+        // Show the specific trip's full stop times (the one the user clicked), full board of the pattern below it.
+        const trip =
+          pattern.trips.find((t) => t.trip_id === dep.trip_id) ??
+          pattern.trips[0];
+
+        const container = $("patternStops");
+        container.innerHTML = "";
+        trip.stop_times.forEach((st) => {
+          const stopName =
+            pattern.stop_sequence.find((s) => s.stop_id === st.stop_id)
+              ?.stop_name ?? st.stop_id;
+          const row = document.createElement("div");
+          row.className =
+            "px-2 py-2.5 flex items-center justify-between text-sm";
+          row.innerHTML = `<span>${stopName}</span><span class="font-mono text-muted">${st.departure_time ?? st.arrival_time ?? ""}</span>`;
+          container.appendChild(row);
+        });
+
+        show("patternView");
+      }
+
+      $("dayFilter").addEventListener("change", () => {
+        if (currentStop) openStop(currentStop);
+      });
+
+      $("backToStops").addEventListener("click", () => show("stopsView"));
+      $("backToDepartures").addEventListener("click", () =>
+        show("departuresView"),
+      );
+
+      init().catch((err) => {
+        $("agency").textContent = "Error: " + err.message;
+      });
+    </script>
+  </body>
+</html>

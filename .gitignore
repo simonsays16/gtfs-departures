@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build artifacts from native modules (better-sqlite3 etc.)
+build/
+prebuilds/
+
+# Temp artifacts the tool creates and cleans up (belt-and-suspenders)
+*.db
+*.sqlite
+gtfs-bundle-*/
+
+# Generated output bundles
+*-gtfs-departures/
+
+# Logs and env
+*.log
+npm-debug.log*
+.env
+.env.*
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# OSM Overpass response cache
+.osm-cache/

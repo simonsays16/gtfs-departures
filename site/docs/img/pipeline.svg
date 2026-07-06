@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 300" font-family="Inter, system-ui, sans-serif">
+  <style>
+    .box { fill: none; stroke: currentColor; stroke-width: 1.25; }
+    .lbl { fill: currentColor; font-size: 13px; }
+    .sub { fill: currentColor; opacity: 0.55; font-size: 11px; }
+    .eyebrow { fill: currentColor; opacity: 0.5; font-size: 10px; letter-spacing: 0.14em; }
+    .arrow { stroke: currentColor; stroke-width: 1.25; fill: none; }
+    .arrowhead { fill: currentColor; }
+  </style>
+
+  <defs>
+    <marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path class="arrowhead" d="M0,0 L6,3 L0,6 Z" />
+    </marker>
+  </defs>
+
+  <!-- Source -->
+  <text class="eyebrow" x="20" y="30">SOURCE</text>
+  <rect class="box" x="20" y="45" width="150" height="70" rx="3" />
+  <text class="lbl" x="36" y="78">GTFS feed</text>
+  <text class="sub" x="36" y="96">zip of .txt / CSV</text>
+
+  <!-- npx step -->
+  <text class="eyebrow" x="250" y="30">BUILD ONCE (npx)</text>
+  <rect class="box" x="250" y="45" width="170" height="70" rx="3" />
+  <text class="lbl" x="266" y="72">gtfs-departures</text>
+  <text class="sub" x="266" y="90">import · derive patterns</text>
+  <text class="sub" x="266" y="104">shard · index</text>
+
+  <!-- Output bundle -->
+  <text class="eyebrow" x="500" y="30">STATIC BUNDLE</text>
+  <rect class="box" x="500" y="45" width="300" height="215" rx="3" />
+
+  <rect class="box" x="518" y="60" width="264" height="30" rx="2" />
+  <text class="lbl" x="530" y="80">manifest.json</text>
+  <text class="sub" x="700" y="80">entry point</text>
+
+  <rect class="box" x="518" y="98" width="128" height="70" rx="2" />
+  <text class="lbl" x="530" y="120">stops/</text>
+  <text class="sub" x="530" y="138">index.json</text>
+  <text class="sub" x="530" y="154">RA.json …</text>
+
+  <rect class="box" x="654" y="98" width="128" height="70" rx="2" />
+  <text class="lbl" x="666" y="120">patterns/</text>
+  <text class="sub" x="666" y="138">index.json</text>
+  <text class="sub" x="666" y="154">R1-0-….json …</text>
+
+  <rect class="box" x="518" y="176" width="128" height="70" rx="2" />
+  <text class="lbl" x="530" y="198">shapes/</text>
+  <text class="sub" x="530" y="216">index.json</text>
+  <text class="sub" x="530" y="232">S1.json …</text>
+
+  <rect class="box" x="654" y="176" width="128" height="70" rx="2" />
+  <text class="lbl" x="666" y="198">routes.json</text>
+  <text class="lbl" x="666" y="228">calendar.json</text>
+
+  <!-- Arrows -->
+  <path class="arrow" d="M170,80 L246,80" marker-end="url(#ah)" />
+  <path class="arrow" d="M420,80 L496,80" marker-end="url(#ah)" />
+</svg>
