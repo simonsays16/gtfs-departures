@@ -16,12 +16,13 @@ npx gtfs-departures --url <FEED_URL>
 
 Options:
 
-| Flag | Required | Description |
-| --- | --- | --- |
-| `--url <FEED_URL>` | yes | Direct URL to a zipped GTFS feed. |
-| `--include <list>` | no | Comma-separated GTFS tables to also emit as raw 1:1 JSON under `raw/` (e.g. `--include agency,fares`). Off by default. |
-| `--out <DIR>` | no | Output directory (default: current folder). |
-| `-h`, `--help` | no | Show usage. |
+| Flag               | Required | Description                                                                                                            |
+| ------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `--url <FEED_URL>` | yes      | Direct URL to a zipped GTFS feed.                                                                                      |
+| `--include <list>` | no       | Comma-separated GTFS tables to also emit as raw 1:1 JSON under `raw/` (e.g. `--include agency,fares`). Off by default. |
+| `--out <DIR>`      | no       | Output directory (default: current folder).                                                                            |
+| `--minify`         | no       | All JSON's files will be minify (harder for human read)                                                                |
+| `-h`, `--help`     | no       | Show usage.                                                                                                            |
 
 Examples:
 

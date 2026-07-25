@@ -1,6 +1,6 @@
 {
   "name": "gtfs-departures",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Turn a transit agency's GTFS feed into lazy-loadable departures-per-stop, schedules-per-pattern, and line geometries that a browser frontend consumes directly.",
   "type": "module",
   "bin": {

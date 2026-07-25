@@ -2,8 +2,13 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { once } from 'node:events';
 
-// Filesystem helpers shared by the builders. Everything is pretty-printed with a
-// 2-space indent and a trailing newline so the bundle stays diff-able in git.
+// Filesystem helpers shared by the builders.
+//
+// Formatting is a build-wide switch, set once by buildBundle():
+//   - pretty (default): 2-space indent and a trailing newline, so the bundle
+//     stays diff-able in git and readable in a browser's raw view.
+//   - minified (--minify): every byte of optional whitespace removed. Parsed
+//     values are identical in both modes — only whitespace differs.
 //
 // Two kinds of writer:
 //   - writeJson: builds the whole string in memory. Fine for bounded files
@@ -13,7 +18,25 @@ import { once } from 'node:events';
 //     feed (raw tables, monolithic departures/patterns, geojson) — a national
 //     feed can otherwise exceed V8's ~536M-char string limit ("Invalid string
 //     length"). The streamed output is byte-for-byte identical to what
-//     JSON.stringify(value, null, 2) + "\n" would have produced.
+//     JSON.stringify(value, replacer) + newline would have produced.
+
+// Module-level because every builder writes through these helpers and threading
+// a format option through each signature would be noise. One build per process
+// (the CLI); concurrent buildBundle() calls in the same process would share it.
+let MINIFY = false;
+
+/**
+ * Set the JSON output format for subsequent writes.
+ * @param {boolean} enabled true = minified, false = pretty (default)
+ */
+export function setJsonMinify(enabled) {
+  MINIFY = Boolean(enabled);
+}
+
+/** @returns {boolean} whether writes are currently minified */
+export function isJsonMinified() {
+  return MINIFY;
+}
 
 /**
  * Create a directory (and parents) if it does not already exist.
@@ -24,12 +47,12 @@ export async function ensureDir(dir) {
 }
 
 /**
- * Write a value as pretty-printed UTF-8 JSON (2-space indent, trailing newline).
+ * Write a value as UTF-8 JSON in the current format.
  * @param {string} filePath
  * @param {unknown} value
  */
 export async function writeJson(filePath, value) {
-  const text = JSON.stringify(value, null, 2) + '\n';
+  const text = MINIFY ? JSON.stringify(value) : JSON.stringify(value, null, 2) + '\n';
   await writeFile(filePath, text, 'utf8');
 }
 
@@ -43,10 +66,16 @@ export async function writeJsonObjectStream(filePath, entries) {
   await write(stream, '{');
   let first = true;
   for (const [key, value] of entries) {
-    await write(stream, `${first ? '\n' : ',\n'}  ${JSON.stringify(key)}: ${reindent(value, 2)}`);
+    const key_ = JSON.stringify(key);
+    await write(
+      stream,
+      MINIFY
+        ? `${first ? '' : ','}${key_}:${JSON.stringify(value)}`
+        : `${first ? '\n' : ',\n'}  ${key_}: ${reindent(value, 2)}`,
+    );
     first = false;
   }
-  await write(stream, first ? '}\n' : '\n}\n');
+  await write(stream, MINIFY ? '}' : first ? '}\n' : '\n}\n');
   await end(stream);
 }
 
@@ -61,10 +90,15 @@ export async function writeJsonArrayStream(filePath, items) {
   await write(stream, '[');
   let first = true;
   for await (const item of items) {
-    await write(stream, `${first ? '\n' : ',\n'}  ${reindent(item, 2)}`);
+    await write(
+      stream,
+      MINIFY
+        ? `${first ? '' : ','}${JSON.stringify(item)}`
+        : `${first ? '\n' : ',\n'}  ${reindent(item, 2)}`,
+    );
     first = false;
   }
-  await write(stream, first ? ']\n' : '\n]\n');
+  await write(stream, MINIFY ? ']' : first ? ']\n' : '\n]\n');
   await end(stream);
 }
 
@@ -75,13 +109,21 @@ export async function writeJsonArrayStream(filePath, items) {
  */
 export async function writeFeatureCollectionStream(filePath, features) {
   const stream = createWriteStream(filePath, 'utf8');
-  await write(stream, '{\n  "type": "FeatureCollection",\n  "features": [');
+  await write(
+    stream,
+    MINIFY ? '{"type":"FeatureCollection","features":[' : '{\n  "type": "FeatureCollection",\n  "features": [',
+  );
   let first = true;
   for (const feature of features) {
-    await write(stream, `${first ? '\n' : ',\n'}    ${reindent(feature, 4)}`);
+    await write(
+      stream,
+      MINIFY
+        ? `${first ? '' : ','}${JSON.stringify(feature)}`
+        : `${first ? '\n' : ',\n'}    ${reindent(feature, 4)}`,
+    );
     first = false;
   }
-  await write(stream, first ? ']\n}\n' : '\n  ]\n}\n');
+  await write(stream, MINIFY ? ']}' : first ? ']\n}\n' : '\n  ]\n}\n');
   await end(stream);
 }
 

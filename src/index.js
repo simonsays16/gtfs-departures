@@ -8,7 +8,7 @@ import { openFeed } from './gtfs/feed.js';
 import { partitionStopTimes } from './gtfs/partition-stop-times.js';
 import { loadFrequencies } from './gtfs/frequencies.js';
 import { derivePatterns } from './patterns/derive-patterns.js';
-import { ensureDir, writeJson } from './utils/fs-helpers.js';
+import { ensureDir, writeJson, setJsonMinify } from './utils/fs-helpers.js';
 import { slugify } from './utils/slugify.js';
 
 import { buildRoutes } from './builders/build-routes.js';
@@ -35,15 +35,18 @@ import { writeViewer } from './builders/write-viewer.js';
 // way out, including on error.
 
 /**
- * @param {{ url: string, outDir?: string, include?: string[], onProgress?: (m: string) => void }} options
- * @returns {Promise<{ outputDir: string, counts: object, shards: object, includedRaw: string[], warnings: string[] }>}
+ * @param {{ url: string, outDir?: string, include?: string[], minify?: boolean, onProgress?: (m: string) => void }} options
+ * @returns {Promise<{ outputDir: string, minified: boolean, counts: object, shards: object, includedRaw: string[], warnings: string[] }>}
  */
 export async function buildBundle({
   url,
   outDir = process.cwd(),
   include = [],
+  minify = false,
   onProgress = () => {},
 }) {
+  // Set before any writer runs: every builder writes through fs-helpers.
+  setJsonMinify(minify);
   const tempDir = await mkdtemp(path.join(os.tmpdir(), 'gtfs-departures-'));
 
   try {
@@ -194,6 +197,7 @@ export async function buildBundle({
 
     return {
       outputDir,
+      minified: minify,
       counts,
       shards: {
         stops: departuresResult.shardCount,
